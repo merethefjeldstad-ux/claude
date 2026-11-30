@@ -70,3 +70,23 @@ assert.strictEqual(f.DEKNING_SAKER.length, 8); assert.ok(f.DEKNING_SAKER.some(x 
 assert.ok(f.OPOINT_KJ_RECALL_FASIT['20'].saker.some(x => x.navn === 'Lauritzen Brave Bulker'));
 assert.strictEqual(f.FELLES_VARIANT, 'D'); assert.strictEqual(f.HOY_KREVER_TEMA, true); assert.strictEqual(f.MAKS_KORT, 8);
 console.log('Alle D-tester OK');
+
+// ---- Ettersending 28.–30. nov ----
+(function () {
+  const pr = {}, spec = [], logg2 = [];
+  ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: n => pr[n], setProperty: (n, v) => { pr[n] = v; } }) };
+  ctx.MailApp = { getRemainingDailyQuota: () => 50 };
+  ctx.SpreadsheetApp = { getActiveSpreadsheet: () => ({}) };
+  ctx.Logger = { log: s => logg2.push(String(s)) };
+  ctx.opoint_ft_kjorKjerne = s => { spec.push(s); return { send: { melding: 'Sendt til TEST_EPOST.' }, total: 1000, logget: '' }; };
+  assert.strictEqual(f.opoint_ft_ettersend29(), null); assert.ok(logg2.some(l => l.includes('kjør 2026-11-28 først')));
+  f.opoint_ft_ettersend28();
+  assert.strictEqual(spec.length, 1); assert.strictEqual(spec[0].emne, '[Felles-daglig] Medieovervåking 2026-11-28 (ettersendt)');
+  assert.strictEqual(fmt(spec[0].vindu.oldest) + ' – ' + fmt(spec[0].vindu.newest), '2026-11-27 07:30 – 2026-11-28 07:30');
+  assert.deepStrictEqual([spec[0].loggSendte.merknad, spec[0].loggSendte.produksjon, spec[0].historisk], ['daglig', true, true]);
+  assert.ok(/^ferdig/.test(pr['FELLES_DAGLIG_2026-11-28']));
+  assert.strictEqual(f.opoint_ft_ettersend28(), null); assert.strictEqual(spec.length, 1); // ikke dobbelt
+  f.opoint_ft_ettersend29(); f.opoint_ft_ettersend30(); assert.strictEqual(spec.length, 3);
+  assert.strictEqual(f.HOY_KREVER_TEMA, true); assert.strictEqual(f.MAKS_KORT, 8);
+  console.log('Ettersending OK');
+})();

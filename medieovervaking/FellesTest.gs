@@ -1521,6 +1521,60 @@ function opoint_ft_dagligVakt(e, naaMs) {
 }
 
 
+// ---------------------------------------------------------------------
+// Ettersending 28.–30. nov. 2026 (dagene mellom de to daglige periodene). Én dato per kjøring, i rekkefølge,
+// fordi én felleskjøring tar 2–3 min (6-minuttersgrensen). Samme vindu, variant og logging som den daglige
+// kjøringen, slik at Oppfølging 1. des. ser dem. Apps Script: det originalen faktisk sendte den dagen
+// (Sendte artikler / den sendte e-posten i Gmail); finnes ingenting, hentes RSS-kildene på artikkeldato.
+// ---------------------------------------------------------------------
+var ETTERSEND_DATOER = ['2026-11-28', '2026-11-29', '2026-11-30'];
+
+function opoint_ft_ettersend28() { return opoint_ft_ettersendDaglig('2026-11-28'); }
+function opoint_ft_ettersend29() { return opoint_ft_ettersendDaglig('2026-11-29'); }
+function opoint_ft_ettersend30() { return opoint_ft_ettersendDaglig('2026-11-30'); }
+
+function opoint_ft_ettersendDaglig(dag) {
+  var t0 = Date.now(), ss = SpreadsheetApp.getActiveSpreadsheet(), d = opoint_t3_datoFunksjoner();
+  var props = PropertiesService.getScriptProperties();
+  var i = ETTERSEND_DATOER.indexOf(dag);
+  if (i < 0) { Logger.log('Ettersending: ' + dag + ' er ikke i ETTERSEND_DATOER.'); return null; }
+  var status = function (x) { return props.getProperty('FELLES_DAGLIG_' + x) || ''; };
+  if (/^ferdig/.test(status(dag))) { Logger.log('Ettersending: ' + dag + ' er allerede sendt (' + status(dag) + '). Ingenting gjort.'); return null; }
+  if (i > 0 && !/^ferdig/.test(status(ETTERSEND_DATOER[i - 1]))) {
+    Logger.log('Ettersending: kjør ' + ETTERSEND_DATOER[i - 1] + ' først (Oppfølging må se den). Ingenting gjort.'); return null;
+  }
+  if (MailApp.getRemainingDailyQuota() < 1) { Logger.log('Ettersending: Gmail-kvoten er brukt opp.'); return null; }
+  HOY_KREVER_TEMA = true; MAKS_KORT = 8; LOGG_SENDTE = true;
+  var vindu = opoint_ft_backfillVindu(dag);
+  props.setProperty('FELLES_DAGLIG_' + dag, 'startet ' + new Date().toISOString());
+  var res = null;
+  try {
+    res = opoint_ft_kjorKjerne({
+      ss: ss, d: d, t0: t0, vindu: vindu, historisk: true, fane: 'Felles-daglig ' + dag, filprefiks: 'Felles-daglig',
+      emne: '[Felles-daglig] Medieovervåking ' + dag + ' (ettersendt)',
+      hentAs: function (fase) {
+        var fra = opoint_ft_asFraSendte(ss, dag, vindu, d);
+        if (fra.sendteAntall > 0 || fra.epostFunnet) return fra;
+        var as = opoint_ft_hentAppsScript(ss, vindu, true, t0);
+        fase('Apps Script KI', function () {
+          try { as.aiStat = vurderTreffMedAI(as.treff); } catch (e) { as.merknader.push('Apps Script KI feilet: ' + e.message); }
+        });
+        return as;
+      },
+      // som den daglige kjøringen: «Sendte saker» (datert vindusslutt) + Sendte artikler/Artikkellogg
+      loggSendte: { merknad: 'daglig', tid: new Date(vindu.newest * 1000), produksjon: true },
+      tilArtiklerMs: vindu.oldest * 1000
+    });
+  } catch (err) { opoint_ft_dagligFeil(dag, 'ettersending krasjet: ' + (err && err.message ? err.message : err)); }
+  var ok = res && /Sendt/.test(res.send.melding);
+  if (res && !ok) opoint_ft_dagligFeil(dag, 'ettersendt e-post ble ikke sendt: ' + res.send.melding);
+  props.setProperty('FELLES_DAGLIG_' + dag, (ok ? 'ferdig ' : 'feilet ') + new Date().toISOString());
+  Logger.log('Ettersending ' + dag + ' (vindu ' + d.fmtSek(vindu.oldest) + ' – ' + d.fmtSek(vindu.newest) + '): ' + (ok ? 'sendt' : 'FEILET') +
+    (res ? ' på ' + Math.round(res.total / 1000) + ' s. ' + res.send.melding + ' ' + res.logget : '') +
+    (ok && i < ETTERSEND_DATOER.length - 1 ? ' Neste: opoint_ft_ettersend' + ETTERSEND_DATOER[i + 1].slice(8) + '().' : ''));
+  return res;
+}
+
 // =====================================================================
 // D 5: dekning – eksakt tittelsøk, hvilken spørring som burde fanget saken, BC Ferries-forslag og Splash247
 // Kjør opoint_ft_dekningD() (ca. 30–45 Opoint-kall, ingen KI). Resultat i fanen «Dekning D».
