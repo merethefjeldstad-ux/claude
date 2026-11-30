@@ -105,13 +105,13 @@ assert.strictEqual(f.planleggDagligFellesTest(), false); assert.strictEqual(utl.
 utl = [lagUtl(f.DAGLIG_FUNKSJON), lagUtl(f.DAGLIG_FUNKSJON)];
 assert.strictEqual(f.planleggDagligFellesTest(), true); assert.strictEqual(utl.length, 2); // gamle slettet, to nye
 assert.deepStrictEqual(J(laget.map(b => [b.h, b.n, b.time, b.m, b.z])), [['opoint_ft_dagligKjor', 1, 7, 40, 'Europe/Oslo'], ['opoint_ft_dagligVakt', 1, 8, 25, 'Europe/Oslo']]);
-assert.deepStrictEqual(J(f.opoint_ft_dagligDatoer()), ['2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']);
-assert.ok(logg.some(l => l.includes('2026-11-21 ca. 07:40 (vindu 2026-11-20 07:30 – 2026-11-21 07:30)')));
+assert.deepStrictEqual(J(f.opoint_ft_dagligDatoer()), ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']);
+assert.ok(logg.some(l => l.includes('2026-12-01 ca. 07:40 (vindu 2026-11-30 07:30 – 2026-12-01 07:30)')));
 assert.strictEqual(f.avbrytDagligFellesTest(), 2); assert.strictEqual(utl.length, 0);
 // Før perioden: ingen kjøring; etter perioden: utløserne fjernes
 utl = [lagUtl(f.DAGLIG_FUNKSJON), lagUtl(f.DAGLIG_VAKT_FUNKSJON)];
-assert.strictEqual(f.opoint_ft_dagligKjor({}, Date.parse('2026-11-20T07:40:00+01:00')), null); assert.strictEqual(utl.length, 2);
-assert.strictEqual(f.opoint_ft_dagligKjor({}, Date.parse('2026-11-28T07:40:00+01:00')), null); assert.strictEqual(utl.length, 0);
+assert.strictEqual(f.opoint_ft_dagligKjor({}, Date.parse('2026-11-30T07:40:00+01:00')), null); assert.strictEqual(utl.length, 2);
+assert.strictEqual(f.opoint_ft_dagligKjor({}, Date.parse('2026-12-15T07:40:00+01:00')), null); assert.strictEqual(utl.length, 0);
 // Vakt: kjøringen ble ikke ferdig → feilmelding til TEST_EPOST + KI-feil; siste dag rydder
 const sendtF = [], pr = { TEST_EPOST: 't@x.no' };
 ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: n => pr[n], setProperty: (n, v) => { pr[n] = v; } }) };
@@ -119,10 +119,10 @@ ctx.GmailApp = { sendEmail: (til, emne, tekst) => sendtF.push({ til, emne, tekst
 const kiFeil = [];
 ctx.SpreadsheetApp = { getActiveSpreadsheet: () => ({ getSheetByName: () => ({ getLastRow: () => 1, getRange: () => ({ setValues: v => kiFeil.push(v) }) }), insertSheet: () => ({}) }) };
 ukedag = '5';
-ctx.Utilities.formatDate = (t, tz, fm) => fm === 'yyyy-MM-dd' ? new Date(t.getTime() + 3600e3).toISOString().slice(0, 10) : fm === 'yyyy-MM-dd HH:mm' ? '2026-11-27 08:25' : 'x';
-pr['FELLES_DAGLIG_2026-11-27'] = 'startet 2026-11-27T06:40:00Z';
+ctx.Utilities.formatDate = (t, tz, fm) => fm === 'yyyy-MM-dd' ? new Date(t.getTime() + 3600e3).toISOString().slice(0, 10) : fm === 'yyyy-MM-dd HH:mm' ? '2026-12-14 08:25' : 'x';
+pr['FELLES_DAGLIG_2026-12-14'] = 'startet 2026-12-14T06:40:00Z';
 utl = [lagUtl(f.DAGLIG_FUNKSJON), lagUtl(f.DAGLIG_VAKT_FUNKSJON)];
-f.opoint_ft_dagligVakt({}, Date.parse('2026-11-27T08:25:00+01:00'));
+f.opoint_ft_dagligVakt({}, Date.parse('2026-12-14T08:25:00+01:00'));
 assert.strictEqual(sendtF.length, 1); assert.strictEqual(sendtF[0].til, 't@x.no'); assert.ok(/tidsgrensen/.test(sendtF[0].tekst) && /08:25/.test(sendtF[0].tekst));
 assert.strictEqual(utl.length, 0); // siste dag: ryddet
 console.log('6 OK');

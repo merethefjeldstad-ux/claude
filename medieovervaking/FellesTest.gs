@@ -1421,12 +1421,13 @@ function opoint_ft_provNorskHovedtekst() {
 }
 
 // ---------------------------------------------------------------------
-// D 6: daglig testutsending ALLE dager lørdag 21. – fredag 27. nov. 2026, ca. 07:40, bare til TEST_EPOST
+// D 6: daglig testutsending ALLE dager, ca. 07:40, bare til TEST_EPOST. Første periode 21.–27. nov. 2026;
+// forlenget to uker: tirsdag 1. – mandag 14. des. 2026 (kjør planleggDagligFellesTest() på nytt).
 // ---------------------------------------------------------------------
 var DAGLIG_FUNKSJON = 'opoint_ft_dagligKjor';
 var DAGLIG_VAKT_FUNKSJON = 'opoint_ft_dagligVakt';
-var DAGLIG_FRA = '2026-11-21';
-var DAGLIG_TIL = '2026-11-27';
+var DAGLIG_FRA = '2026-12-01';
+var DAGLIG_TIL = '2026-12-14';
 
 /** Datoene (yyyy-MM-dd) fra DAGLIG_FRA til og med DAGLIG_TIL. */
 function opoint_ft_dagligDatoer() {
@@ -1437,8 +1438,8 @@ function opoint_ft_dagligDatoer() {
 
 /**
  * Oppretter to tidsutløsere i kopien: opoint_ft_dagligKjor hver dag ca. 07:40 (atHour(7).nearMinute(40), Europe/Oslo)
- * og vakta opoint_ft_dagligVakt ca. 08:25 (sjekker at dagens kjøring ble ferdig). Funksjonene kjører bare 21.–27. nov.
- * og fjerner utløserne etter 27. nov. Gamle utløsere for de samme funksjonene slettes først. Finnes andre utløsere,
+ * og vakta opoint_ft_dagligVakt ca. 08:25 (sjekker at dagens kjøring ble ferdig). Funksjonene kjører bare DAGLIG_FRA–DAGLIG_TIL
+ * og fjerner utløserne etter DAGLIG_TIL. Gamle utløsere for de samme funksjonene slettes først. Finnes andre utløsere,
  * opprettes ingenting (de listes i loggen).
  */
 function planleggDagligFellesTest() {
